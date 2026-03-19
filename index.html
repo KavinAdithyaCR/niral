@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AvalancheGuard – Live Rescue Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background: #f8fafc;
+        color: #1e293b;
+        line-height: 1.5;
+      }
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 2rem;
+      }
+      .navbar {
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        padding: 1rem 0;
+      }
+      .nav-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .logo {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #0a4b7a;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .logo i {
+        color: #0a4b7a;
+      }
+      .nav-links {
+        display: flex;
+        gap: 2rem;
+        list-style: none;
+      }
+      .nav-links a {
+        color: #1e293b;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s;
+      }
+      .nav-links a:hover {
+        color: #0a4b7a;
+      }
+      .hero {
+        background: linear-gradient(135deg, #e6f0fa, #fff);
+        padding: 4rem 0;
+        text-align: center;
+      }
+      .hero h1 {
+        font-size: 3rem;
+        font-weight: 700;
+        color: #0a4b7a;
+        margin-bottom: 1rem;
+      }
+      .hero p {
+        font-size: 1.2rem;
+        color: #475569;
+        max-width: 700px;
+        margin: 0 auto 2rem;
+      }
+      .btn {
+        display: inline-block;
+        padding: 0.75rem 1.8rem;
+        border-radius: 40px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+      .btn-primary {
+        background: #0a4b7a;
+        color: white;
+        box-shadow: 0 4px 10px rgba(10, 75, 122, 0.2);
+      }
+      .btn-primary:hover {
+        background: #063357;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(10, 75, 122, 0.3);
+      }
+      .btn-outline {
+        border: 2px solid #0a4b7a;
+        color: #0a4b7a;
+        background: transparent;
+      }
+      .btn-outline:hover {
+        background: #0a4b7a;
+        color: white;
+      }
+      .dashboard {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1.5rem;
+        margin: 2rem 0;
+      }
+      .map-card {
+        background: white;
+        border-radius: 1.5rem;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+      .map-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .map-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .map-title i {
+        font-size: 1.8rem;
+        color: #0a4b7a;
+      }
+      .map-title h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      .map-controls {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .map-btn {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        padding: 0.4rem 1rem;
+        border-radius: 30px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .map-btn:hover {
+        background: #e2e8f0;
+      }
+      #map-container {
+        width: 100%;
+        height: 500px;
+        background: #e2e8f0;
+      }
+      .map-footer {
+        padding: 1rem 1.5rem;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.95rem;
+        color: #475569;
+      }
+      .sidebar {
+        background: white;
+        border-radius: 1.5rem;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+        padding: 1.5rem;
+        height: fit-content;
+      }
+      .sidebar h3 {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin-bottom: 1.2rem;
+        color: #0a4b7a;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .stats {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+      .stat-item {
+        background: #f8fafc;
+        border-radius: 1rem;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .stat-icon {
+        width: 40px;
+        height: 40px;
+        background: #e6f0fa;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #0a4b7a;
+        font-size: 1.2rem;
+      }
+      .stat-info h4 {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #64748b;
+      }
+      .stat-info .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+      }
+      .victim-list {
+        max-height: 350px;
+        overflow-y: auto;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 1rem;
+      }
+      .victim-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .victim-item:hover {
+        background: #f1f5f9;
+      }
+      .victim-item:last-child {
+        border-bottom: none;
+      }
+      .victim-thumb {
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        object-fit: cover;
+      }
+      .victim-info {
+        flex: 1;
+      }
+      .victim-info p {
+        font-size: 0.85rem;
+        color: #475569;
+      }
+      .victim-time {
+        font-size: 0.75rem;
+        color: #94a3b8;
+      }
+      .reset-btn {
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 30px;
+        padding: 0.4rem 1rem;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: background 0.2s;
+        margin-left: 1rem;
+      }
+      .reset-btn:hover {
+        background: #dc2626;
+      }
+      .components-section {
+        padding: 4rem 0;
+        background: white;
+      }
+      .section-title {
+        text-align: center;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #0a4b7a;
+        margin-bottom: 3rem;
+      }
+      .components-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 2rem;
+      }
+      .component-card {
+        background: #f8fafc;
+        border-radius: 1.2rem;
+        padding: 1.8rem 1.2rem;
+        text-align: center;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .component-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px -5px rgba(10, 75, 122, 0.1);
+      }
+      .component-icon {
+        width: 60px;
+        height: 60px;
+        background: #e6f0fa;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        color: #0a4b7a;
+        font-size: 1.8rem;
+      }
+      .component-card h3 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+      .component-card p {
+        font-size: 0.9rem;
+        color: #475569;
+      }
+      .footer {
+        background: #fff;
+        border-top: 1px solid #e2e8f0;
+        padding: 2rem 0;
+        text-align: center;
+        color: #64748b;
+      }
+      @media (max-width: 900px) {
+        .dashboard {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container nav-container">
+        <a href="#" class="logo"
+          ><i class="fas fa-mountain"></i> AvalancheGuard</a
+        >
+        <ul class="nav-links">
+          <li><a href="#home">Home</a></li>
+          <li><a href="#map">Live Map</a></li>
+          <li><a href="#tech">Technology</a></li>
+          <li><a href="/dashboard" target="_blank">Video Dashboard</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <section id="home" class="hero">
+      <div class="container">
+        <h1>Real‑Time Avalanche Victim Location</h1>
+        <p>AI‑powered radar and GPS tracking. Built for rescue teams.</p>
+        <div>
+          <a href="#map" class="btn btn-primary"
+            ><i class="fas fa-map-marked-alt"></i> View Live Map</a
+          >
+          <a href="/dashboard" target="_blank" class="btn btn-outline"
+            ><i class="fas fa-video"></i> Live Video Feed</a
+          >
+        </div>
+      </div>
+    </section>
+
+    <div class="container" id="map">
+      <div class="dashboard">
+        <div class="map-card">
+          <div class="map-header">
+            <div class="map-title">
+              <i class="fas fa-map-pin"></i>
+              <h2>Live Incident Map</h2>
+            </div>
+            <div class="map-controls">
+              <button class="map-btn" onclick="refreshMap()">
+                <i class="fas fa-sync-alt"></i> Refresh
+              </button>
+              <button class="map-btn" onclick="centerMap()">
+                <i class="fas fa-crosshairs"></i> Center
+              </button>
+            </div>
+          </div>
+          <div id="map-container"></div>
+          <div class="map-footer">
+            <span
+              ><i class="fas fa-flag"></i>
+              <span id="victim-count">0</span> victims located</span
+            >
+            <span>Last update: <span id="last-update">—</span></span>
+          </div>
+        </div>
+
+        <div class="sidebar">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+            "
+          >
+            <h3><i class="fas fa-chart-line"></i> Live Statistics</h3>
+          </div>
+          <div class="stats">
+            <div class="stat-item">
+              <div class="stat-icon">
+                <i class="fas fa-broadcast-tower"></i>
+              </div>
+              <div class="stat-info">
+                <h4>Active Sensors</h4>
+                <div class="value" id="sensor-count">2</div>
+              </div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-icon"><i class="fas fa-clock"></i></div>
+              <div class="stat-info">
+                <h4>Last Detection</h4>
+                <div class="value" id="last-detection">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-top: 2rem;
+            "
+          >
+            <h3><i class="fas fa-list"></i> Recent Victims</h3>
+            <button class="reset-btn" onclick="resetPins()">
+              <i class="fas fa-trash-alt"></i> Reset
+            </button>
+          </div>
+          <div class="victim-list" id="victim-list">
+            <div style="text-align: center; color: #94a3b8; padding: 1rem">
+              No victims yet
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="tech" class="components-section">
+      <div class="container">
+        <h2 class="section-title">Integrated Technology</h2>
+        <div class="components-grid">
+          <div class="component-card">
+            <div class="component-icon"><i class="fas fa-satellite"></i></div>
+            <h3>24GHz Radar</h3>
+            <p>Detects breathing through snow up to 6m depth</p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon"><i class="fas fa-wifi"></i></div>
+            <h3>WiFi Metal Detection</h3>
+            <p>Locates buried gear via signal reflection</p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon"><i class="fas fa-camera"></i></div>
+            <h3>AI Visual Confirmation</h3>
+            <p>YOLOv8 identifies backpacks and skis</p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon">
+              <i class="fas fa-location-dot"></i>
+            </div>
+            <h3>GPS Geolocation</h3>
+            <p>±2.5m accuracy pinpoints victims</p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon"><i class="fas fa-mobile-alt"></i></div>
+            <h3>Instant SMS Alerts</h3>
+            <p>Coordinates and photo link to team</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="container">
+        <p>
+          &copy; 2026 AvalancheGuard – Niral Thiruvizha 3.0 (PS 23) | Designed
+          for fire & rescue professionals
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      const LAPTOP_IP = "10.213.13.126";
+      const FLASK_API = `http://${LAPTOP_IP}:5000/status.json`;
+      const REFRESH_INTERVAL = 10000;
+
+      let map = null;
+      let markers = [];
+      const placeholderSVG =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' fill='%23e2e8f0'/%3E%3Ctext x='10' y='30' font-family='Arial' font-size='12' fill='%23475569'%3Eimg%3C/text%3E%3C/svg%3E";
+
+      function initMap() {
+        map = L.map("map-container").setView([46.5, 8.5], 8);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 19,
+        }).addTo(map);
+        fetchVictimData();
+        setInterval(fetchVictimData, REFRESH_INTERVAL);
+      }
+
+      function fetchVictimData() {
+        fetch(FLASK_API)
+          .then((response) => response.json())
+          .then((data) => {
+            updateMapMarkers(data.pins || []);
+            updateUI(data);
+          })
+          .catch((error) => {
+            console.error("Error fetching victim data:", error);
+            document.getElementById("last-update").innerText = "Error";
+            markers.forEach((m) => map.removeLayer(m));
+            markers = [];
+          });
+      }
+
+      function updateUI(data) {
+        document.getElementById("victim-count").innerText = data.pins
+          ? data.pins.length
+          : 0;
+        document.getElementById("last-update").innerText =
+          new Date().toLocaleTimeString();
+        if (data.radar && data.radar.detected) {
+          document.getElementById("last-detection").innerText =
+            new Date().toLocaleTimeString();
+        } else {
+          document.getElementById("last-detection").innerText = "—";
+        }
+        document.getElementById("sensor-count").innerText = "2";
+
+        const listContainer = document.getElementById("victim-list");
+        if (data.pins && data.pins.length > 0) {
+          let html = "";
+          data.pins
+            .slice(-5)
+            .reverse()
+            .forEach((pin) => {
+              const [lat, lon, img] = pin;
+              const time = new Date().toLocaleTimeString();
+              const imgSrc = img
+                ? `http://${LAPTOP_IP}:5000/static/images/${img}`
+                : placeholderSVG;
+              html += `
+                        <div class="victim-item" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}', '_blank')">
+                            <img src="${imgSrc}" class="victim-thumb" onerror="this.src='${placeholderSVG}'">
+                            <div class="victim-info">
+                                <strong>${lat.toFixed(4)}, ${lon.toFixed(
+                4
+              )}</strong>
+                                <p class="victim-time">${time}</p>
+                            </div>
+                        </div>
+                    `;
+            });
+          listContainer.innerHTML = html;
+        } else {
+          listContainer.innerHTML =
+            '<div style="text-align:center; color:#94a3b8; padding:1rem;">No victims yet</div>';
+        }
+      }
+
+      function updateMapMarkers(pins) {
+        markers.forEach((m) => map.removeLayer(m));
+        markers = [];
+        pins.forEach((pin) => {
+          const [lat, lon, img] = pin;
+          const marker = L.marker([lat, lon]).addTo(map);
+          const imgSrc = img
+            ? `http://${LAPTOP_IP}:5000/static/images/${img}`
+            : placeholderSVG;
+          const popupContent = `<div style="max-width:200px;"><img src="${imgSrc}" style="width:100%; border-radius:8px; margin-bottom:8px;" onerror="this.src='${placeholderSVG}'"><p><strong>Victim location</strong><br>Lat: ${lat.toFixed(
+            6
+          )}<br>Lng: ${lon.toFixed(
+            6
+          )}</p><p><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" style="color:#0a4b7a;">➡️ Directions</a></p></div>`;
+          marker.bindPopup(popupContent);
+          markers.push(marker);
+        });
+        if (pins.length > 0) {
+          const last = pins[pins.length - 1];
+          map.setView([last[0], last[1]], 14);
+        }
+      }
+
+      function resetPins() {
+        if (!confirm("Are you sure you want to clear all victim pins?")) return;
+        const username = prompt("Username:");
+        const password = prompt("Password:");
+        if (!username || !password) return;
+        const auth = btoa(`${username}:${password}`);
+        fetch(`http://${LAPTOP_IP}:5000/reset_pins`, {
+          method: "POST",
+          headers: { Authorization: `Basic ${auth}` },
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status === "ok") {
+              alert("All pins cleared.");
+              fetchVictimData();
+            } else {
+              alert("Failed to reset pins.");
+            }
+          })
+          .catch((error) => {
+            console.error("Reset error:", error);
+            alert("Error connecting to server.");
+          });
+      }
+
+      function refreshMap() {
+        fetchVictimData();
+      }
+      function centerMap() {
+        if (markers.length > 0) {
+          const last = markers[markers.length - 1].getLatLng();
+          map.setView(last, 14);
+        }
+      }
+
+      window.addEventListener("load", initMap);
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", (e) => {
+          e.preventDefault();
+          const target = document.querySelector(anchor.getAttribute("href"));
+          if (target) target.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+    </script>
+  </body>
+</html>
